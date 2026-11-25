@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生教务管理系统 · 数据库系统实验</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+
+    <!-- ==================== 侧边栏 ==================== -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">教</div>
+            <div class="brand-text">
+                <strong>学生教务管理系统</strong>
+                <span>DB Lab · ex-2</span>
+            </div>
+        </div>
+
+        <nav class="nav" id="nav">
+            <button class="nav-item active" data-page="dashboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                <span>仪表盘</span>
+            </button>
+            <button class="nav-item" data-page="students">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-3.6 3.4-5.5 7.5-5.5s7.5 1.9 7.5 5.5"/></svg>
+                <span>学生管理</span>
+            </button>
+            <button class="nav-item" data-page="courses">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2 2 0 0 1 6 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2z"/><path d="M8 7.5h7M8 11h7"/></svg>
+                <span>课程管理</span>
+            </button>
+            <button class="nav-item" data-page="enrollments">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l2.5 2.5L16 8"/><rect x="3" y="4" width="18" height="16" rx="2.5"/></svg>
+                <span>选课管理</span>
+            </button>
+            <button class="nav-item" data-page="stats">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg>
+                <span>统计分析</span>
+            </button>
+            <button class="nav-item" data-page="sql">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+                <span>SQL 练习</span>
+            </button>
+            <button class="nav-item" data-page="security">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg>
+                <span>数据库安全</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="status-dot" id="dbStatus"><i></i><span>连接中…</span></div>
+            <small>Spring Boot 4.1.2 · MySQL 8.0</small>
+        </div>
+    </aside>
+
+    <!-- ==================== 主区 ==================== -->
+    <main class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <h1 id="pageTitle">仪表盘</h1>
+                <p id="pageSub">教务数据总览</p>
+            </div>
+            <div class="topbar-right">
+                <button class="btn btn-ghost" id="btnRefresh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+                    刷新
+                </button>
+            </div>
+        </header>
+
+        <div class="content">
+
+            <!-- ========== 仪表盘 ========== -->
+            <section class="page active" id="page-dashboard">
+                <div class="stat-grid" id="statGrid"></div>
+
+                <div class="panel-grid">
+                    <div class="panel">
+                        <div class="panel-head">
+                            <h2>各院系学生分布</h2>
+                            <span class="panel-tag">GROUP BY Sdept</span>
+                        </div>
+                        <div class="bars" id="deptBars"></div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-head">
+                            <h2>成绩分段分布</h2>
+                            <span class="panel-tag">CASE WHEN</span>
+                        </div>
+                        <div class="bars" id="gradeBars"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>平均分排名（至少 2 门课）</h2>
+                        <span class="panel-tag">HAVING + LIMIT</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table id="topTable"></table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== 学生管理 ========== -->
+            <section class="page" id="page-students">
+                <div class="toolbar">
+                    <div class="field">
+                        <input type="text" id="stuKeyword" placeholder="搜索学号或姓名…">
+                    </div>
+                    <div class="field">
+                        <select id="stuDept"><option value="">全部院系</option></select>
+                    </div>
+                    <button class="btn btn-primary" id="btnStuSearch">查询</button>
+                    <button class="btn btn-accent" id="btnStuAdd">+ 新增学生</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="stuTable"></table>
+                </div>
+            </section>
+
+            <!-- ========== 课程管理 ========== -->
+            <section class="page" id="page-courses">
+                <div class="toolbar">
+                    <div class="field">
+                        <input type="text" id="crsKeyword" placeholder="搜索课程号或课程名…">
+                    </div>
+                    <button class="btn btn-primary" id="btnCrsSearch">查询</button>
+                    <button class="btn btn-accent" id="btnCrsAdd">+ 新增课程</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="crsTable"></table>
+                </div>
+            </section>
+
+            <!-- ========== 选课管理 ========== -->
+            <section class="page" id="page-enrollments">
+                <div class="toolbar">
+                    <div class="field">
+                        <input type="text" id="enrKeyword" placeholder="搜索学号或姓名…">
+                    </div>
+                    <div class="field">
+                        <select id="enrCourse"><option value="">全部课程</option></select>
+                    </div>
+                    <label class="check">
+                        <input type="checkbox" id="enrUngraded"> 只看未录入成绩
+                    </label>
+                    <button class="btn btn-primary" id="btnEnrSearch">查询</button>
+                    <button class="btn btn-accent" id="btnEnrAdd">+ 选课</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="enrTable"></table>
+                </div>
+            </section>
+
+            <!-- ========== 统计分析 ========== -->
+            <section class="page" id="page-stats">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>各院系人数与平均分</h2>
+                        <span class="panel-tag">LEFT JOIN + GROUP BY</span>
+                    </div>
+                    <div class="table-wrap"><table id="deptTable"></table></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>各课程成绩统计</h2>
+                        <span class="panel-tag">AVG / MAX / MIN</span>
+                    </div>
+                    <div class="table-wrap"><table id="courseStatTable"></table></div>
+                </div>
+            </section>
+
+            <!-- ========== SQL 练习 ========== -->
+            <section class="page" id="page-sql">
+                <div class="sql-layout">
+                    <div class="sql-list" id="sqlList"></div>
+                    <div class="sql-detail">
+                        <div class="panel-head">
+                            <h2 id="sqlTitle">选择左侧任一练习题</h2>
+                            <span class="panel-tag" id="sqlCategory"></span>
+                        </div>
+                        <textarea id="sqlEditor" spellcheck="false" placeholder="-- 在这里编写或修改 SQL，然后点击执行"></textarea>
+                        <div class="sql-actions">
+                            <button class="btn btn-primary" id="btnSqlRun">▶ 执行 SQL</button>
+                            <span class="sql-hint">已限制：仅允许 SELECT / INSERT / UPDATE / DELETE / SHOW / DESC / EXPLAIN</span>
+                        </div>
+                        <div class="sql-result" id="sqlResult">
+                            <div class="empty">执行结果将显示在这里</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== 数据库安全 ========== -->
+            <section class="page" id="page-security">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>SQL 注入对比演示</h2>
+                        <span class="panel-tag">安全性与完整性</span>
+                    </div>
+                    <p class="muted">同一个输入分别走「字符串拼接」与「参数化查询」。试试输入 <code>' OR '1'='1</code> 看看差异。</p>
+                    <div class="toolbar">
+                        <div class="field" style="flex:1">
+                            <input type="text" id="injInput" value="' OR '1'='1">
+                        </div>
+                        <button class="btn btn-primary" id="btnInjTest">执行对比</button>
+                    </div>
+                    <div class="inj-grid" id="injResult"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>数据库完整性约束清单</h2>
+                        <span class="panel-tag">information_schema</span>
+                    </div>
+                    <div class="table-wrap"><table id="constraintTable"></table></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>索引清单</h2>
+                        <span class="panel-tag">SHOW INDEX</span>
+                    </div>
+                    <div class="table-wrap"><table id="indexTable"></table></div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<!-- 模态框容器 -->
+<div class="modal-mask" id="modalMask">
+    <div class="modal" id="modalBox">
+        <div class="modal-head">
+            <h3 id="modalTitle">标题</h3>
+            <button class="modal-close" id="modalClose">×</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-foot">
+            <button class="btn btn-ghost" id="modalCancel">取消</button>
+            <button class="btn btn-primary" id="modalOk">确定</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast-root" id="toastRoot"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

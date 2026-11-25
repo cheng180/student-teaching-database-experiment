@@ -1,0 +1,30 @@
+数据库：ex-2
+容器：mysql-test
+执行时间：2026-11-25
+
+[执行前]
+2026001 C01 90
+2026001 C05 85
+low_score_count=0
+student_count=116
+course_count=30
+enrollment_count=149
+
+[执行语句]
+1. UPDATE SC SET Grade = 95 WHERE Sno = '2026001' AND Cno = 'C01';
+   affected_rows=1
+2. UPDATE SC SET Grade = Grade + 5 WHERE Grade < 60 AND Grade IS NOT NULL;
+   affected_rows=0
+3. DELETE FROM SC WHERE Sno = '2026001' AND Cno = 'C05';
+   affected_rows=1
+
+[执行后]
+2026001 C01 95
+2026001 C05 不存在
+low_score_count=0
+student_count=116
+course_count=30
+enrollment_count=148
+
+[结论]
+三条剩余 SQL 均已在 ex-2 执行；第 29 条因当前没有低于 60 分的成绩，影响行数为 0，属于预期结果。
